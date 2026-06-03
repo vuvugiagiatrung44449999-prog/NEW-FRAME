@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#FFFBF5"/>
+<title>VietRus Export Bridge — B2B-платформа ВЭД</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Plus Jakarta Sans','system-ui','sans-serif']},colors:{cream:'#FFFBF5',turq:'#14B8A6',orange:'#F97316',emerald:'#10B981',sunny:'#FBBF24'},animation:{fade:'fadeIn .5s ease',slide:'slideUp .5s ease'},keyframes:{fadeIn:{from:{opacity:0},to:{opacity:1}},slideUp:{from:{opacity:0,transform:'translateY(16px)'},to:{opacity:1,transform:'translateY(0)'}}}}}}
+</script>
+<style>
+[x-cloak]{display:none!important}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.card-lift{transition:transform .25s,box-shadow .25s}
+.card-lift:hover{transform:translateY(-6px);box-shadow:0 24px 48px rgba(15,23,42,.12)}
+.nav-on{background:linear-gradient(135deg,#14B8A6,#10B981);color:#fff}
+.btn-primary{background:linear-gradient(135deg,#F97316,#FBBF24);color:#1c1917}
+.btn-turq{background:linear-gradient(135deg,#14B8A6,#2DD4BF);color:#fff}
+.btn-home{background:linear-gradient(135deg,#10B981,#14B8A6);color:#fff}
+.btn-premium{background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff}
+.hero-banner{background:linear-gradient(135deg,#0f766e 0%,#1c1917 42%,#292524 100%);min-height:22rem}
+.hero-banner .hero-bg{opacity:.45}
+.hero-banner .hero-overlay{background:linear-gradient(105deg,rgba(28,25,23,.92) 0%,rgba(28,25,23,.78) 55%,rgba(28,25,23,.55) 100%)}
+.hero-side-card{background:linear-gradient(145deg,rgba(20,184,166,.35),rgba(249,115,22,.25));border:2px solid rgba(255,255,255,.25)}
+.hero-side-card img{opacity:1}
+.hero-side-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;color:#fff;text-align:center;padding:2rem}
+.section-title{border-left:4px solid #14B8A6;padding-left:1rem}
+.gradient-text{background:linear-gradient(135deg,#14B8A6,#F97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.badge-premium{background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px}
+.badge-freemium{background:#10B981;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px}
+.badge-limit{background:#EF4444;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px}
+.pricing-box{background:linear-gradient(135deg,rgba(20,184,166,.08),rgba(249,115,22,.06));border:2px solid rgba(20,184,166,.25)}
+.locked-overlay{position:relative}
+.locked-overlay::after{content:'';position:absolute;inset:0;background:rgba(255,251,245,.75);backdrop-filter:blur(2px);border-radius:inherit}
+.text-on-light{color:#1c1917!important}
+.text-on-light p,.text-on-light li,.text-on-light span{color:#44403c!important}
+img.img-safe {
+    background: linear-gradient(135deg,#e7e5e4,#d6d3d1);
+    object-fit: cover !important; /* Гарантирует корректные пропорции изображений */
+}
+#nhim-chat{z-index:55}
+#nhim-panel{max-height:min(420px,calc(100vh - 140px))}
+@media(max-width:1023px){#nhim-chat{bottom:5.5rem}}
+</style>
+</head>
+<body class="bg-cream text-stone-800 antialiased" x-data="app()" x-init="init()" @keydown.escape.window="closeModals()">
+
+<!-- HEADER -->
+<header class="sticky top-0 z-50 bg-cream/90 backdrop-blur-xl border-b border-stone-200/80 shadow-sm">
+<div class="max-w-7xl mx-auto px-4 sm:px-6">
+<div class="flex items-center justify-between h-16 gap-2">
+<button @click="go('home')" class="flex items-center gap-2 shrink-0 group">
+<img src="https://images.unsplash.com/photo-1528183429752-a97d0bf99b5a?w=80&h=80&fit=crop" alt="VietRus" class="w-10 h-10 rounded-xl object-cover ring-2 ring-turq/40 img-safe" @error="imgFallback($event)"/>
+<div class="hidden sm:block text-left leading-tight">
+<div class="font-extrabold text-sm text-stone-900">VietRus Export Bridge</div>
+<div class="text-[10px] text-turq font-semibold">Республика Вьетнам ↔ РФ / СНГ</div>
+</div>
+</button>
+<nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
+<template x-for="item in navItems" :key="item.id">
+<button @click="go(item.id)" :class="view===item.id?'nav-on shadow-md':'text-stone-600 hover:bg-stone-100'" class="px-3 py-2 rounded-full transition" x-text="item.label"></button>
+</template>
+</nav>
+<div class="flex items-center gap-2">
+<div class="hidden md:flex items-center gap-1 p-1 rounded-full bg-stone-100 border border-stone-200">
+<button @click="setPlan('freemium')" :class="!isPremium?'nav-on shadow-sm':'text-stone-700 hover:bg-white'" class="px-3 py-1.5 text-xs font-bold rounded-full transition">FREEMIUM</button>
+<button @click="showPremiumPrice()" :class="isPremium?'btn-premium shadow-sm':'text-stone-700 hover:bg-white'" class="px-3 py-1.5 text-xs font-bold rounded-full transition">PREMIUM</button>
+</div>
+<button @click="openLead()" class="hidden md:flex items-center gap-1.5 px-3 py-2 text-sm rounded-full border-2 border-turq/30 text-turq font-semibold hover:bg-turq/10"><i data-lucide="headphones" class="w-4 h-4"></i> Консультация ВЭД</button>
+<template x-if="!loggedIn">
+<button @click="openAuth('login')" class="hidden sm:block px-3 py-2 text-sm font-semibold text-stone-600">Войти</button>
+<button @click="openAuth('register')" class="px-4 py-2 text-sm rounded-full btn-primary font-bold">Начать бесплатно</button>
+</template>
+<template x-if="loggedIn">
+<button @click="go('dashboard')" class="flex items-center gap-2 px-3 py-2 rounded-full bg-white border-2 border-emerald/30 shadow-sm text-sm font-semibold">
+<span class="w-8 h-8 rounded-full bg-gradient-to-br from-turq to-emerald text-white flex items-center justify-center text-xs font-bold" x-text="user.initials"></span>
+<span class="hidden sm:inline">Личный кабинет</span>
+</button>
+</template>
+<button @click="mobileMenu=!mobileMenu" class="lg:hidden p-2 rounded-xl bg-stone-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
+</div>
+</div>
+<div x-show="mobileMenu" x-cloak class="lg:hidden pb-4 grid grid-cols-2 gap-2 text-sm">
+<template x-for="item in navItems" :key="'m'+item.id">
+<button @click="go(item.id);mobileMenu=false" class="px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-left font-medium" x-text="item.label"></button>
+</template>
+</div>
+</div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-32 lg:pb-12">
+
+<!-- HOME -->
+<section x-show="view==='home'" x-cloak class="animate-slide space-y-16">
+<div class="relative rounded-[2rem] overflow-hidden shadow-2xl hero-banner">
+<img src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=1600&q=80" alt="" class="hero-bg absolute inset-0 w-full h-full object-cover" @error="imgFallback($event,'hero-bg')"/>
+<div class="hero-overlay absolute inset-0"></div>
+<div class="relative z-10 p-8 md:p-14 grid lg:grid-cols-2 gap-10 items-center min-h-[22rem]">
+<div>
+<span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 text-teal-100 border border-white/30 text-xs font-bold mb-6">Международная B2B-платформа ВЭД</span>
+<h1 class="text-3xl md:text-5xl font-extrabold text-white leading-tight mb-6 drop-shadow-sm">Коммерческая инфраструктура экспорта: Республика Вьетнам → РФ и СНГ</h1>
+<p class="text-lg text-stone-100 mb-6 max-w-xl leading-relaxed">VietRus Export Bridge — единая среда для таможенного оформления, compliance по ТН ВЭД, подбора контрагентов, расчёта landed cost по Incoterms, валютного контроля и сопровождения сделок через аккредитив / эскроу-сценарии. Freemium-доступ для пилотных поставок, Premium — для масштабирования контрактной программы.</p>
+<div class="flex flex-wrap gap-4">
+<button @click="openAuth('register')" class="px-8 py-4 rounded-2xl btn-primary font-bold text-lg shadow-xl">Начать на Freemium →</button>
+<button @click="openLead()" class="px-8 py-4 rounded-2xl bg-white text-stone-900 font-bold shadow-lg hover:bg-stone-100 transition">Получить консультацию ВЭД</button>
+</div>
+</div>
+<div class="hidden lg:block relative h-80">
+<div class="hero-side-card rounded-3xl shadow-2xl h-full w-full overflow-hidden relative">
+<img src="https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?w=700&q=80" alt="Логистика VN → РФ" class="absolute inset-0 w-full h-full object-cover hero-side" @load="heroSideImgFailed=false" @error="imgFallback($event,'hero-side')"/>
+<div x-show="heroSideImgFailed" class="hero-side-fallback absolute inset-0 h-full w-full">
+<i data-lucide="ship" class="w-20 h-20 text-white/90"></i>
+<p class="font-bold text-lg">Порты и логистика</p>
+<p class="text-sm text-white/80">Вьетнам → Россия / СНГ</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="grid sm:grid-cols-3 gap-5">
+<div class="bg-white rounded-3xl p-6 shadow-lg card-lift text-center border border-stone-100"><div class="text-3xl font-extrabold text-turq">$405 млрд</div><p class="text-stone-500 text-sm mt-2">экспортный потенциал Вьетнама (2024)</p></div>
+<div class="bg-white rounded-3xl p-6 shadow-lg card-lift text-center border border-stone-100"><div class="text-3xl font-extrabold text-orange">$4,77 млрд</div><p class="text-stone-500 text-sm mt-2">товарооборот РФ — Вьетнам</p></div>
+<div class="bg-white rounded-3xl p-6 shadow-lg card-lift text-center border border-stone-100"><div class="text-3xl font-extrabold text-emerald">15 000 ₽</div><p class="text-stone-500 text-sm mt-2">Premium / мес — безлимит инструментов</p></div>
+</div>
+
+<p class="text-stone-600 leading-relaxed max-w-4xl mx-auto text-center">Платформа снижает операционные риски международной торговли: фитосанитарный контроль, декларирование по ЕАЭС, классификация по ТН ВЭД, мультимодальная логистика и юридически корректные контракты с импортёрами из Российской Федерации и стран СНГ.</p>
+
+<div class="bg-white rounded-3xl p-8 md:p-10 shadow-xl border border-stone-200 text-on-light">
+<h3 class="section-title text-xl font-bold mb-6 text-stone-900">Ошибки и как сайт помогает</h3>
+<div class="grid sm:grid-cols-2 gap-6">
+<div class="p-5 rounded-2xl bg-orange/5 border border-orange/20">
+<p class="text-xs font-bold text-orange uppercase mb-2">Типичная ошибка</p>
+<p class="text-sm text-stone-700 leading-relaxed">Неверный код ТН ВЭД → доначисление пошлин и задержка на таможне.</p>
+<p class="text-sm text-turq font-semibold mt-3">→ Справочник и проверка кодов с рисками compliance.</p>
+</div>
+<div class="p-5 rounded-2xl bg-orange/5 border border-orange/20">
+<p class="text-xs font-bold text-orange uppercase mb-2">Типичная ошибка</p>
+<p class="text-sm text-stone-700 leading-relaxed">Нет проверенного импортёра — RFQ уходит в пустоту.</p>
+<p class="text-sm text-turq font-semibold mt-3">→ Каталог верифицированных контрагентов РФ / СНГ.</p>
+</div>
+<div class="p-5 rounded-2xl bg-orange/5 border border-orange/20">
+<p class="text-xs font-bold text-orange uppercase mb-2">Типичная ошибка</p>
+<p class="text-sm text-stone-700 leading-relaxed">Недооценка landed cost и Incoterms в контракте.</p>
+<p class="text-sm text-turq font-semibold mt-3">→ Калькулятор пошлин, НДС и логистики по маршруту.</p>
+</div>
+<div class="p-5 rounded-2xl bg-orange/5 border border-orange/20">
+<p class="text-xs font-bold text-orange uppercase mb-2">Типичная ошибка</p>
+<p class="text-sm text-stone-700 leading-relaxed">Хаос в документах перед первой отгрузкой.</p>
+<p class="text-sm text-turq font-semibold mt-3">→ Экспортный чек-лист из 8 этапов и консультация ВЭД за 5 минут.</p>
+</div>
+</div>
+</div>
+
+<div>
+<p class="text-center text-stone-600 max-w-3xl mx-auto mb-8 leading-relaxed">Каждый раздел платформы — самостоятельный коммерческий продукт с тарификацией Freemium / Premium. Вы масштабируете экспортную программу по мере роста объёма контрактов, не переплачивая на старте.</p>
+<h2 class="text-2xl md:text-3xl font-extrabold text-center gradient-text mb-8">Функциональные разделы платформы</h2>
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+<template x-for="s in services" :key="s.id">
+<button @click="go(s.id)" class="card-lift text-left bg-white rounded-3xl p-6 border border-stone-100 shadow-md">
+<div class="flex justify-between items-start mb-3">
+<div class="w-11 h-11 rounded-2xl flex items-center justify-center" :class="s.bg"><i :data-lucide="s.icon" class="w-5 h-5" :class="s.ic"></i></div>
+<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="s.tier==='premium'?'badge-premium':'badge-freemium'" x-text="s.tierLabel"></span>
+</div>
+<h3 class="font-bold text-stone-900 mb-2" x-text="s.title"></h3>
+<p class="text-xs text-stone-500 leading-relaxed mb-2" x-text="s.desc"></p>
+<p class="text-[10px] text-turq font-semibold" x-text="s.pricing"></p>
+</button>
+</template>
+</div>
+<button @click="goPricing()" class="mt-8 mx-auto flex px-8 py-4 rounded-2xl btn-turq font-bold shadow-lg">Смотреть тарифы Freemium / Premium →</button>
+</div>
+
+<div class="bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-stone-100">
+<p class="text-stone-600 text-center max-w-3xl mx-auto mb-8 leading-relaxed">Экосистема объединяет производителей и дистрибьюторов из агросектора, пищевой промышленности, текстиля, электроники, ремёсел и логистики — для устойчивых цепочек поставок через порты Вьетнама и таможенные посты РФ.</p>
+<h3 class="text-center font-extrabold text-xl mb-8 section-title inline-block mx-auto">Участники экосистемы по отраслям</h3>
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mt-6">
+<template x-for="logo in partnerLogos" :key="logo.name">
+<div class="p-4 rounded-2xl bg-stone-50 border border-stone-100 hover:border-turq/40 text-center card-lift">
+<span class="text-2xl block mb-2" x-text="logo.emoji"></span>
+<span class="text-xs font-bold text-stone-700" x-text="logo.name"></span>
+<span class="text-[10px] text-stone-400" x-text="logo.sector"></span>
+</div>
+</template>
+</div>
+</div>
+<div id="pricing" class="scroll-mt-24">
+<h2 class="text-2xl md:text-3xl font-extrabold text-center text-stone-900 mb-3">Тарифы платформы</h2>
+<p class="text-center text-stone-600 max-w-2xl mx-auto mb-10 leading-relaxed">Два режима работы: пилот на Freemium или полный доступ на Premium.</p>
+<div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+<div class="bg-white rounded-3xl p-8 shadow-xl border-2 border-emerald/30 card-lift text-on-light">
+<div class="flex items-center justify-between mb-6">
+<h3 class="text-2xl font-extrabold text-stone-900">FREEMIUM</h3>
+<span class="badge-freemium">0 ₽ / мес</span>
+</div>
+<p class="text-stone-600 text-sm mb-6 leading-relaxed">Базовый доступ для пилотных поставок и знакомства с платформой.</p>
+<ul class="space-y-3 text-sm text-stone-700 mb-6">
+<li class="flex gap-2"><span class="text-emerald font-bold">✓</span> Экспортный чек-лист: этапы 1–4</li>
+<li class="flex gap-2"><span class="text-emerald font-bold">✓</span> ТН ВЭД: до 5 проверок в месяц</li>
+<li class="flex gap-2"><span class="text-emerald font-bold">✓</span> Каталог: 10 просмотров карточек</li>
+<li class="flex gap-2"><span class="text-emerald font-bold">✓</span> Калькулятор: 3 расчёта landed cost</li>
+<li class="flex gap-2"><span class="text-emerald font-bold">✓</span> 4 ознакомительных урока, госсервисы, маркетплейс (просмотр)</li>
+<li class="flex gap-2"><span class="text-emerald font-bold">✓</span> Первичная консультация ВЭД (заявка)</li>
+<li class="flex gap-2"><span class="text-red-500 font-bold">✕</span> Прямые контакты контрагентов</li>
+<li class="flex gap-2"><span class="text-red-500 font-bold">✕</span> Безлимит RFQ и мультимодальное сравнение</li>
+<li class="flex gap-2"><span class="text-red-500 font-bold">✕</span> Полный чек-лист (этапы 5–8) и сертифицированные курсы</li>
+</ul>
+<button @click="setPlan('freemium')" class="w-full py-4 rounded-2xl border-2 border-emerald text-emerald font-bold hover:bg-emerald/5 transition" x-text="!isPremium?'Выбрать Freemium':'Активен Freemium'"></button>
+</div>
+<div class="bg-gradient-to-br from-purple-50 to-white rounded-3xl p-8 shadow-2xl border-2 border-purple-300 card-lift relative text-on-light">
+<div class="absolute -top-3 right-6 badge-premium px-3 py-1 text-xs">Рекомендуем</div>
+<div class="flex items-center justify-between mb-6">
+<h3 class="text-2xl font-extrabold text-stone-900">PREMIUM</h3>
+<span class="badge-premium">15 000 ₽ / мес</span>
+</div>
+<p class="text-stone-600 text-sm mb-6 leading-relaxed">Полный функционал для масштабирования контрактной программы ВЭД.</p>
+<ul class="space-y-3 text-sm text-stone-700 mb-6">
+<li class="flex gap-2"><span class="text-purple-600 font-bold">✓</span> Все разделы платформы без лимитов</li>
+<li class="flex gap-2"><span class="text-purple-600 font-bold">✓</span> Безлимит проверок ТН ВЭД и compliance-аналитика</li>
+<li class="flex gap-2"><span class="text-purple-600 font-bold">✓</span> Прямые контакты и RFQ без ограничений</li>
+<li class="flex gap-2"><span class="text-purple-600 font-bold">✓</span> Мультимодальный калькулятор (море / ж/д / авиа)</li>
+<li class="flex gap-2"><span class="text-purple-600 font-bold">✓</span> Экспортный чек-лист: все 8 этапов + шаблоны</li>
+<li class="flex gap-2"><span class="text-purple-600 font-bold">✓</span> Приоритетная консультация ВЭД</li>
+</ul>
+<button @click="showPremiumPrice()" class="w-full py-4 rounded-2xl btn-premium font-bold text-lg shadow-lg">Узнать цену Premium</button>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap justify-center gap-4 mt-12">
+<button @click="go('guide')" class="px-6 py-3 rounded-2xl btn-turq font-bold">Экспортный чек-лист →</button>
+<button @click="go('home')" class="px-6 py-3 rounded-2xl bg-white border-2 border-stone-200 font-semibold text-stone-800">Вернуться на главную</button>
+</div>
+</section>
+
+<!-- SERVICES -->
+<section x-show="view==='services'" x-cloak class="animate-slide space-y-8">
+<p class="text-stone-600 leading-relaxed max-w-4xl">Платформа построена как набор коммерческих сервисов с моделью Freemium / Premium. Freemium покрывает пилотные операции; Premium (15 000 ₽/мес) снимает лимиты на compliance, RFQ, прямые контакты и мультимодальные расчёты landed cost с учётом пошлин и НДС.</p>
+<h2 class="text-3xl font-extrabold section-title gradient-text">Тарификация функциональных разделов</h2>
+<div class="space-y-5">
+<template x-for="s in services" :key="'full'+s.id">
+<div class="bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-stone-100 card-lift">
+<div class="flex flex-col lg:flex-row gap-6">
+<div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" :class="s.bg"><i :data-lucide="s.icon" class="w-7 h-7" :class="s.ic"></i></div>
+<div class="flex-1">
+<div class="flex flex-wrap items-center gap-2 mb-2">
+<h3 class="text-xl font-bold" x-text="s.title"></h3>
+<span class="badge-freemium" x-text="'Freemium: '+s.freeLimit"></span>
+<span class="badge-premium" x-text="'Premium: '+s.premiumLimit"></span>
+</div>
+<p class="text-stone-600 text-sm leading-relaxed mb-2" x-text="s.long"></p>
+<p class="text-xs text-stone-400" x-text="s.pricing"></p>
+</div>
+<button @click="go(s.id)" class="shrink-0 px-6 py-3 rounded-2xl btn-primary font-bold h-fit">Открыть раздел →</button>
+</div>
+</div>
+</template>
+</div>
+<div class="pricing-box rounded-3xl p-8 text-center">
+<h3 class="text-2xl font-extrabold mb-2">Premium — 15 000 ₽ / месяц</h3>
+<p class="text-stone-600 mb-4 max-w-2xl mx-auto">Безлимитный compliance, RFQ, прямые контакты контрагентов, полный экспортный чек-лист и мультимодальный калькулятор с пошлинами и НДС.</p>
+<button @click="showPremiumPrice()" class="px-8 py-4 rounded-2xl btn-premium font-bold text-lg shadow-xl">Узнать цену Premium</button>
+</div>
+<div class="flex flex-wrap gap-4">
+<button @click="go('home')" class="px-6 py-3 rounded-2xl btn-home font-bold">Вернуться на главную</button>
+<button @click="go('guide')" class="px-6 py-3 rounded-2xl btn-turq font-bold">Исследовать дальше: Экспортный чек-лист →</button>
+</div>
+</section>
+
+<!-- GUIDE -->
+<section x-show="view==='guide'" x-cloak class="animate-slide space-y-10">
+<p class="text-stone-600 leading-relaxed max-w-4xl">Экспортный чек-лист — структурированная программа подготовки к первой и последующим поставкам: от аудита производства до таможенного оформления и фитосанитарного контроля. Freemium открывает первые 4 этапа; полный маршрут с шаблонами документов и контрольными точками — в Premium.</p>
+<h2 class="text-3xl font-extrabold section-title">Экспортный чек-лист (пошаговый гид)</h2>
+<div class="pricing-box rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+<div><span class="font-bold">Тариф Freemium:</span> <span class="text-stone-600 text-sm">этапы 1–4 (базовая подготовка)</span></div>
+<div><span class="font-bold text-purple-700">Premium:</span> <span class="text-stone-600 text-sm">все 8 этапов + шаблоны контрактов и Incoterms</span></div>
+<span x-show="!isPremium" class="badge-freemium">Freemium active</span>
+<span x-show="isPremium" x-cloak class="badge-premium">Premium active</span>
+</div>
+<div class="grid md:grid-cols-3 gap-6">
+<div class="md:col-span-2 bg-gradient-to-br from-orange/10 to-sunny/10 rounded-3xl p-8 border border-orange/20">
+<div class="flex items-start gap-4">
+<img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop" class="w-20 h-20 rounded-2xl object-cover ring-2 ring-white img-safe" alt="Nguyen Thi Lan" @error="imgFallback($event)"/>
+<div>
+<p class="text-xs font-bold text-orange uppercase">Кейс: экспортёр (Республика Вьетнам)</p>
+<h3 class="font-bold text-lg">Mekong Coffee — контракт FOB Хайфон → CIF Владивосток за 90 дней</h3>
+<p class="text-sm text-stone-600 mt-2 leading-relaxed">«Мы прошли классификацию по ТН ВЭД 0901, оформили фитосанитарный сертификат и согласовали аккредитив. Платформа сократила цикл сделки на 11 недель.» — Nguyen Thi Lan, CEO, Lam Dong Export Cooperative</p>
+</div>
+</div>
+</div>
+<div class="bg-white rounded-3xl p-6 shadow-lg border border-stone-100">
+<p class="text-xs font-bold text-turq uppercase">Экспертный инсайт</p>
+<p class="text-sm text-stone-600 mt-2 leading-relaxed">73% задержек на таможенном оформлении связаны с ошибками в коде ТН ВЭД или отсутствием декларации соответствия ТР ЕАЭС. Проверяйте compliance до подписания контракта и фиксации Incoterms.</p>
+</div>
+</div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<template x-for="tip in guideTips" :key="tip.t">
+<div class="bg-white rounded-2xl p-5 shadow-md border border-stone-100 card-lift">
+<i :data-lucide="tip.icon" class="w-8 h-8 text-turq mb-3"></i>
+<h4 class="font-bold text-sm mb-1" x-text="tip.t"></h4>
+<p class="text-xs text-stone-500 leading-relaxed" x-text="tip.d"></p>
+</div>
+</template>
+</div>
+<div class="bg-white rounded-3xl p-8 shadow-xl border border-stone-100">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-bold text-lg">Маршрут из 8 этапов ВЭД</h3>
+<span class="text-2xl font-extrabold text-turq" x-text="guideProgress+'%'"></span>
+</div>
+<div class="h-3 rounded-full bg-stone-100 mb-8"><div class="h-full bg-gradient-to-r from-turq to-emerald transition-all duration-700" :style="'width:'+guideProgress+'%'"></div></div>
+<div class="space-y-4">
+<template x-for="(step,idx) in guideSteps" :key="idx">
+<div class="relative">
+<label class="flex gap-4 p-5 rounded-2xl border-2 transition card-lift" :class="[step.done?'border-emerald bg-emerald/5':'border-stone-100', !canAccessGuideStep(idx)?'opacity-60':'cursor-pointer hover:border-turq/30']">
+<input type="checkbox" x-model="step.done" @change="toggleGuideStep(idx)" :disabled="!canAccessGuideStep(idx)" class="w-5 h-5 rounded accent-teal-600 mt-1"/>
+<div class="flex-1">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-stone-100" x-text="'Этап '+(idx+1)"></span>
+<span x-show="idx>=4&&!isPremium" class="badge-limit">Premium</span>
+<span x-show="step.done" class="text-xs text-emerald font-bold">Выполнено</span>
+</div>
+<div class="font-bold" x-text="step.title"></div>
+<p class="text-sm text-stone-500 mt-1 leading-relaxed" x-text="step.desc"></p>
+<p class="text-xs text-turq mt-2 font-medium" x-text="step.story"></p>
+</div>
+<i :data-lucide="step.icon" class="w-6 h-6 text-stone-300 shrink-0"></i>
+</label>
+<div x-show="!canAccessGuideStep(idx)" class="absolute inset-0 flex items-center justify-center rounded-2xl bg-cream/80 backdrop-blur-sm">
+<button @click="upgradePremium()" class="px-5 py-2 rounded-xl btn-premium font-bold text-sm flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i> Premium — этапы 5–8</button>
+</div>
+</div>
+</template>
+</div>
+</div>
+<div class="flex flex-wrap gap-4">
+<button @click="go('home')" class="px-6 py-3 rounded-2xl btn-home font-bold">Вернуться на главную</button>
+<button @click="go('compliance')" class="px-6 py-3 rounded-2xl btn-turq font-bold">Исследовать дальше: Справочник ТН ВЭД →</button>
+</div>
+</section>
+
+<!-- COMPLIANCE -->
+<section x-show="view==='compliance'" x-cloak class="animate-slide space-y-8">
+<p class="text-stone-600 leading-relaxed max-w-4xl">Справочник и проверка кодов ТН ВЭД с актуализацией ставок пошлин, НДС, требований ТР ЕАЭС, ГОСТ и системы маркировки «Честный ЗНАК». Freemium: 5 проверок в месяц; Premium: безлимитный поиск и расширенная аналитика рисков таможенного оформления.</p>
+<h2 class="text-3xl font-extrabold section-title">Справочник и проверка ТН ВЭД</h2>
+<div class="pricing-box rounded-2xl p-5 flex flex-wrap gap-4 items-center justify-between">
+<span class="text-sm"><b>Freemium:</b> <span x-text="usage.tnved"></span> / 5 проверок в месяц</span>
+<span x-show="!isPremium&&usage.tnved>=5" x-cloak class="badge-limit">Лимит исчерпан</span>
+<span x-show="isPremium" x-cloak class="badge-premium">Безлимит</span>
+</div>
+<div class="flex flex-col sm:flex-row gap-3">
+<input x-model="tnvedQuery" @keydown.enter="searchTnved()" placeholder="Код ТН ВЭД: 0901, 0804, 6109..." class="flex-1 px-5 py-4 rounded-2xl border-2 border-stone-200 bg-white focus:border-turq outline-none"/>
+<button @click="searchTnved()" class="px-8 py-4 rounded-2xl btn-turq font-bold shadow-lg flex items-center gap-2"><i data-lucide="search" class="w-5 h-5"></i> Проверить код</button>
+</div>
+<div class="flex flex-wrap gap-2">
+<template x-for="s in ['0901','0804','6109','9403']"><button @click="tnvedQuery=s;searchTnved()" class="px-4 py-2 rounded-full bg-white border border-stone-200 text-sm font-semibold hover:border-turq" x-text="s"></button></template>
+</div>
+<div x-show="tnvedResult" x-cloak class="bg-white rounded-3xl p-8 shadow-xl border-2 border-turq/20">
+<div class="flex flex-wrap justify-between gap-4 mb-6">
+<div><span class="text-4xl font-extrabold text-turq" x-text="tnvedResult.code"></span><h3 class="text-xl font-bold mt-2" x-text="tnvedResult.name"></h3></div>
+<span class="px-4 py-2 rounded-full text-sm font-bold h-fit" :class="tnvedResult.risk==='high'?'bg-orange/15 text-orange':'bg-emerald/15 text-emerald'" x-text="tnvedResult.riskLabel"></span>
+</div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<div class="p-4 rounded-2xl bg-stone-50"><div class="text-xs text-stone-500">Пошлина</div><div class="font-bold text-lg" x-text="tnvedResult.duty"></div></div>
+<div class="p-4 rounded-2xl bg-stone-50"><div class="text-xs text-stone-500">НДС</div><div class="font-bold text-lg" x-text="tnvedResult.vat"></div></div>
+<div class="p-4 rounded-2xl bg-stone-50"><div class="text-xs text-stone-500">ТР ЕАЭС / ГОСТ</div><div class="font-bold text-sm" x-text="tnvedResult.tr"></div></div>
+<div class="p-4 rounded-2xl bg-stone-50"><div class="text-xs text-stone-500">«Честный ЗНАК»</div><div class="font-bold text-sm" x-text="tnvedResult.mark"></div></div>
+</div>
+<ul class="space-y-2 text-sm text-stone-600"><template x-for="n in tnvedResult.notes" :key="n"><li class="flex gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-emerald shrink-0"></i><span x-text="n"></span></li></template></ul>
+</div>
+<div class="flex flex-wrap gap-4">
+<button @click="go('home')" class="px-6 py-3 rounded-2xl btn-home font-bold">Вернуться на главную</button>
+<button @click="go('partners')" class="px-6 py-3 rounded-2xl btn-turq font-bold">Исследовать дальше: Каталог партнёров →</button>
+</div>
+</section>
+
+<!-- PARTNERS -->
+<section x-show="view==='partners'" x-cloak class="animate-slide space-y-8">
+<p class="text-stone-600 leading-relaxed max-w-4xl">Смарт-каталог верифицированных контрагентов: экспортёры (Республика Вьетнам) и импортёры / закупщики (Российская Федерация, СНГ). Freemium: 10 просмотров карточек; Premium: прямые контакты, безлимитные RFQ-запросы и due diligence-профили.</p>
+<h2 class="text-3xl font-extrabold section-title">Смарт-поиск партнёров (каталог)</h2>
+<div class="pricing-box rounded-2xl p-5 flex flex-wrap gap-4 items-center justify-between">
+<span class="text-sm"><b>Freemium:</b> <span x-text="usage.partnerViews"></span> / 10 просмотров карточек</span>
+<span x-show="!isPremium&&usage.partnerViews>=10" x-cloak class="badge-limit">Лимит исчерпан</span>
+</div>
+<div class="grid lg:grid-cols-4 gap-6">
+<aside class="space-y-4">
+<input x-model="partnerSearch" placeholder="Поиск контрагента..." class="w-full px-4 py-3 rounded-2xl border-2 border-stone-200 bg-white"/>
+<div class="bg-white rounded-2xl p-5 shadow-md border border-stone-100 space-y-4 text-sm">
+<select x-model="partnerFilter.type" class="w-full px-3 py-2 rounded-xl border border-stone-200">
+<option value="all">Все типы контрагентов</option>
+<option value="buyer">Импортёры (РФ / СНГ)</option>
+<option value="supplier">Экспортёры (Республика Вьетнам)</option>
+</select>
+<select x-model="partnerFilter.sector" class="w-full px-3 py-2 rounded-xl border border-stone-200">
+<option value="all">Все отрасли</option><option>Агро</option><option>Кофе</option><option>Текстиль</option><option>Ремёсла</option>
+</select>
+<label class="flex items-center gap-2 font-medium"><input type="checkbox" x-model="partnerFilter.verified" class="accent-teal-600"/> Только верифицированные</label>
+</div>
+</aside>
+<div class="lg:col-span-3 grid sm:grid-cols-2 gap-5">
+<template x-for="p in filteredPartners" :key="p.id">
+<div class="bg-white rounded-3xl p-6 shadow-lg border border-stone-100 card-lift flex flex-col justify-between" @click="viewPartner(p)">
+<div>
+    <!-- Исправлено: добавлены классы h-48 w-full object-cover для правильного отображения картинок без искажений -->
+    <img :src="p.img" class="w-full h-48 object-cover rounded-2xl mb-4 img-safe" :alt="p.name" @error="imgFallback($event)"/>
+    <div class="flex justify-between items-start mb-2">
+    <h3 class="font-bold text-stone-900 text-lg" x-text="p.name"></h3>
+    <span x-show="p.verified" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald/15 text-emerald font-bold">Verified</span>
+    </div>
+    <div class="text-xs text-stone-400 font-bold uppercase mb-2" x-text="p.category"></div>
+    <p class="text-xs text-stone-500 mb-2" x-text="p.location"></p>
+    <p class="text-sm text-stone-600 my-2 leading-relaxed" x-text="p.desc"></p>
+    <p class="text-xs text-stone-400 my-1" x-text="p.vendor"></p>
+    <div x-show="isPremium" x-cloak class="text-xs text-stone-500 mb-2 font-mono" x-text="p.contact"></div>
+    <div x-show="!isPremium" class="text-xs text-stone-400 mb-2 italic">Контакты — Premium</div>
+    <div class="flex items-center gap-1 text-sunny text-sm mb-4"><i data-lucide="star" class="w-4 h-4 fill-current"></i><span x-text="p.rating"></span></div>
+</div>
+<div class="border-t border-stone-100 pt-4 mt-auto flex items-center justify-between">
+    <div class="text-sm font-bold text-stone-900">от <span class="text-orange" x-text="p.price"></span> FOB</div>
+    <button @click.stop="sendPartnerRequest(p)" class="px-4 py-2.5 rounded-xl bg-teal-50 text-turq font-bold text-xs hover:bg-teal-100 transition">RFQ / запрос цены</button>
+</div>
+</div>
+</template>
+</div>
+</div>
+<div class="flex flex-wrap gap-4 mt-8">
+<button @click="go('home')" class="px-6 py-3 rounded-2xl btn-home font-bold">Вернуться на главную</button>
+</div>
+</section>
+
+</main>
+
+<script>
+function app() {
+    return {
+        view: 'home',
+        isPremium: false,
+        loggedIn: false,
+        mobileMenu: false,
+        heroSideImgFailed: false,
+        tnvedQuery: '',
+        tnvedResult: null,
+        partnerSearch: '',
+        partnerFilter: { type: 'all', sector: 'all', verified: false },
+        usage: { tnved: 0, partnerViews: 0 },
+        navItems: [
+            { id: 'home', label: 'Главная' },
+            { id: 'services', label: 'Сервисы и Тарифы' },
+            { id: 'guide', label: 'Чек-лист ВЭД' },
+            { id: 'compliance', label: 'ТН ВЭД Справочник' },
+            { id: 'partners', label: 'Каталог партнёров' }
+        ],
+        partnerLogos: [
+            { emoji: '☕', name: 'Lam Dong Co.', sector: 'Кофе' },
+            { emoji: '🥜', name: 'Binh Dinh Cashew', sector: 'Орехи' },
+            { emoji: '🥭', name: 'Mekong Fruit', sector: 'Фрукты' },
+            { emoji: '👕', name: 'Hanoi Textile', sector: 'Текстиль' },
+            { emoji: '🏺', name: 'Bat Trang Ceramic', sector: 'Ремёсла' },
+            { emoji: '🚢', name: 'Saigon Port Logistics', sector: 'Логистика' }
+        ],
+        guideSteps: [
+            { title: 'Аудит производства и экспортного потенциала', desc: 'Проверка соответствия мощностей фабрики требованиям рынков РФ / СНГ.', story: 'Шаг 1 выполнен успешно для 140 кооперативов.', done: true, icon: 'clipboard-check' },
+            { title: 'Классификация по ТН ВЭД и compliance', desc: 'Определение кода товара, проверка пошлин, НДС, мер нетарифного регулирования.', story: 'Код ТН ВЭД зафиксирован со ставкой НДС.', done: false, icon: 'search' },
+            { title: 'Калькуляция landed cost по Incoterms', desc: 'Расчёт полной стоимости доставки (FOB, CIF, CIP) с учётом логистического плеча.', story: 'Маршрут Хайфон → Владивосток просчитан.', done: false, icon: 'calculator' },
+            { title: 'Юридическая подготовка контракта и эскроу', desc: 'Составление двуязычного договора, выбор схемы оплаты (аккредитив / Escrow).', story: 'Шаблон контракта ВЭД готов.', done: false, icon: 'file-text' },
+            { title: 'Фитосанитарный и ветеринарный контроль', desc: 'Получение сертификатов во Вьетнаме для беспрепятственного ввоза в ЕАЭС.', story: 'Требуется Premium аккаунт.', done: false, icon: 'shield-alert' },
+            { title: 'Мультимодальное фрахтование и логистика', desc: 'Бронирование контейнеров, координация морских линий и ж/д путей.', story: 'Требуется Premium аккаунт.', done: false, icon: 'ship' },
+            { title: 'Таможенное декларирование ЕАЭС', desc: 'Подача декларации на товары (ДТ), подтверждение таможенной стоимости.', story: 'Требуется Premium аккаунт.', done: false, icon: 'file-check' },
+            { title: 'Валютный контроль и закрытие сделки', desc: 'Постановка контракта на учёт в банке, подтверждение исполнения.', story: 'Требуется Premium аккаунт.', done: false, icon: 'banknote' }
+        ],
+        guideTips: [
+            { icon: 'info', t: 'Сертификация ТР ЕАЭС', d: 'Без декларации о соответствии ввоз пищевой продукции в РФ запрещён.' },
+            { icon: 'help-circle', t: 'Что такое MOQ?', d: 'Minimum Order Quantity — минимальный объём заказа для экспортной партии.' },
+            { icon: 'check', t: 'Преимущества аккредитива', d: 'Банк замораживает средства и платит вьетнамской стороне только после отгрузки.' },
+            { icon: 'alert-triangle', t: 'Маркировка Честный ЗНАК', d: 'Для одежды и обуви маркировка обязательна до пересечения границы РФ.' }
+        ],
+        // Сюда добавлены реальные фотографии товаров
+        partners: [
+            { id: 1, name: 'Кофе арабика Далат (зёрна)', category: 'Кофе', sector: 'Агро / Кофе', location: 'Вьетнам, Далат', price: '$8.20/кг', vendor: 'Dalat Premium Coffee Co., Ltd', desc: 'Specialty grade, обжарка под экспорт, MOQ 500 кг. Сертификат происхождения, фитосанитарный контроль. FOB Хайфон.', rating: '4.9', verified: true, img: 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=600&q=80', contact: 'sales@dalatcoffee.vn' },
+            { id: 2, name: 'Премиум кешью W320', category: 'Орехи', sector: 'Агро / Орехи', location: 'Вьетнам, Биньдинь', price: '$9.50/кг', vendor: 'Saigon Cashew Export', desc: 'Очищенный кешью высший сорт, вакуумная упаковка, HACCP. Производство Биньдинь.', rating: '4.8', verified: true, img: 'https://images.unsplash.com/photo-1536511153552-a5072044304c?w=600&q=80', contact: 'info@saigoncashew.com' },
+            { id: 3, name: 'Драконий fruit / питахайя', category: 'Фрукты', sector: 'Агро / Фрукты', location: 'Вьетнам, Лонган', price: '$2.10/кг', vendor: 'Mekong Fruit Export', desc: 'Свежий и IQF, сезонные партии, полный пакет фитосанитарных документов для таможенного оформления.', rating: '4.7', verified: true, img: 'https://images.unsplash.com/photo-1528826722302-d6018b744143?w=600&q=80', contact: 'trade@mekongfruit.com' }
+        ],
+        init() {
+            setTimeout(() => { if(window.lucide) window.lucide.createIcons(); }, 100);
+        },
+        go(v) {
+            this.view = v;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            this.init();
+        },
+        setPlan(p) {
+            this.isPremium = (p === 'premium');
+        },
+        showPremiumPrice() {
+            alert("Тариф PREMIUM:\nСтоимость: 15 000 ₽ в месяц.\nВключает безлимитный доступ ко всем инструментам платформы, прямым контактам поставщиков и экспертной поддержке.");
+            this.isPremium = true;
+        },
+        openLead() {
+            alert("Заявка на консультацию ВЭД успешно отправлена! Наш специалист свяжется с вами в течение 5 минут.");
+        },
+        openAuth(type) {
+            alert("Демонстрационный режим: вход/регистрация (" + type + ") выполнены автоматически.");
+            this.loggedIn = true;
+        },
+        closeModals() {
+            this.mobileMenu = false;
+        },
+        goPricing() {
+            const el = document.getElementById('pricing');
+            if(el) el.scrollIntoView({ behavior: 'smooth' });
+        },
+        imgFallback(e, type) {
+            if(type === 'hero-side') { this.heroSideImgFailed = true; return; }
+            e.target.src = "https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=300&q=80";
+        },
+        get guideProgress() {
+            const done = this.guideSteps.filter(s => s.done).length;
+            return Math.round((done / this.guideSteps.length) * 100);
+        },
+        canAccessGuideStep(idx) {
+            if(idx < 4) return true;
+            return this.isPremium;
+        },
+        toggleGuideStep(idx) {
+            if(!this.canAccessGuideStep(idx)) {
+                this.guideSteps[idx].done = false;
+                this.upgradePremium();
+            }
+        },
+        upgradePremium() {
+            this.showPremiumPrice();
+        },
+        searchTnved() {
+            if(!this.tnvedQuery) return;
+            this.usage.tnved++;
+            if(!this.isPremium && this.usage.tnved > 5) {
+                alert("Вы исчерпали лимит бесплатных проверок ТН ВЭД (5 в месяц). Пожалуйста, перейдите на тариф Premium.");
+                return;
+            }
+            this.tnvedResult = {
+                code: this.tnvedQuery,
+                name: 'Проверяемый экспортный товар (Демо-результат)',
+                risk: 'low',
+                riskLabel: 'Низкий риск контроля стоимости',
+                duty: '5%',
+                vat: '20%',
+                tr: 'ТР ТС 021/2011',
+                mark: 'Не требуется',
+                notes: ['Код действителен для таможенного союза ЕАЭС.', 'Требуется фитосанитарный контроль на границе.']
+            };
+        },
+        get filteredPartners() {
+            return this.partners.filter(p => {
+                const matchSearch = p.name.toLowerCase().includes(this.partnerSearch.toLowerCase()) || p.desc.toLowerCase().includes(this.partnerSearch.toLowerCase());
+                const matchType = this.partnerFilter.type === 'all' ? true : (this.partnerFilter.type === 'supplier' ? p.sector.includes('Агро') : false);
+                const matchSector = this.partnerFilter.sector === 'all' ? true : p.sector.includes(this.partnerFilter.sector);
+                const matchVer = this.partnerFilter.verified ? p.verified : true;
+                return matchSearch && matchType && matchSector && matchVer;
+            });
+        },
+        viewPartner(p) {
+            this.usage.partnerViews++;
+            alert("Просмотр компании: " + p.name + "\nПоставщик: " + p.vendor);
+        },
+        sendPartnerRequest(p) {
+            alert("Ваш RFQ-запрос цены на товар '" + p.name + "' успешно отправлен компании " + p.vendor);
+        }
+    }
+}
+</script>
+</body>
+</html>
